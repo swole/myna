@@ -1,0 +1,128 @@
+# Myna app profiles. First match wins, so keep specific rules above general ones.
+# match: a list of rules; a rule matches when every field it names matches.
+#   process: exe names, case-insensitive
+#   title:   regex searched in the window title, case-insensitive
+# polish:          faithful | clean | terse | prompt
+# lists:           allowed | enumerated_only | never | eager
+# effort:          low | medium (optional; overrides cleanup.effort for this profile)
+# trailing_period: keep | drop | auto
+# language:        en | auto | zh   (the tray override wins when set)
+# selection:       uia_then_copy | uia_only   (uia_only = never send Ctrl+C here)
+# insert:          paste | type
+# The tone for each profile is picked on the Style page (settings: style.<profile name>).
+# Changes apply on save; no restart needed.
+
+- name: email
+  match:
+    - process: [outlook.exe, olk.exe, thunderbird.exe]
+    - process: [chrome.exe, msedge.exe, firefox.exe, brave.exe]
+      title: "(Outlook|Gmail|Inbox)"
+  polish: clean
+  lists: allowed
+  trailing_period: keep
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    Email body. One unbroken line per paragraph, with a blank line between paragraphs.
+    Write a greeting or sign-off only when they said one. The greeting and the sign-off each sit on their own line.
+    Never add a signature block.
+
+- name: work_chat
+  match:
+    - process: [ms-teams.exe, teams.exe, slack.exe, discord.exe]
+    - process: [chrome.exe, msedge.exe, firefox.exe, brave.exe]
+      title: "(Microsoft Teams|Slack|Discord)"
+  polish: clean
+  lists: enumerated_only
+  trailing_period: auto
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    A short chat message. No greeting or sign-off unless they spoke one.
+    Use a list only when they enumerated three or more items.
+    A line break only where they moved to a new topic.
+
+- name: prompt
+  match:
+    - process: [claude.exe, chatgpt.exe, windowsterminal.exe, openconsole.exe, conhost.exe, cmd.exe, powershell.exe, pwsh.exe, code.exe, cursor.exe, windsurf.exe]
+    - process: [chrome.exe, msedge.exe, firefox.exe, brave.exe]
+      title: "(Claude|ChatGPT|Gemini|Perplexity)"
+  polish: prompt
+  lists: eager
+  effort: medium
+  trailing_period: keep
+  language: en
+  selection: uia_only
+  insert: paste
+  instructions: |
+    Instructions for an AI assistant or coding agent. Write it as a prompt, not a transcript: drop tics, filler and self-talk, keep every detail, constraint, example and file name they mentioned.
+    One short paragraph per idea. Several asks or steps become a numbered list, even when they didn't number them.
+    Spell paths, file names, commands, flags and slash commands exactly.
+    "dot md" becomes ".md", "dot py" becomes ".py", "slash" before a command becomes "/".
+
+- name: notes
+  match:
+    - process: [notion.exe, obsidian.exe]
+    - process: [chrome.exe, msedge.exe, firefox.exe, brave.exe]
+      title: "Notion"
+  polish: clean
+  lists: allowed
+  trailing_period: keep
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    Markdown that the notes app converts on paste: "- " for bullets, "1. " for steps, "## " for a heading only when they say "heading".
+
+- name: slides
+  match:
+    - process: [powerpnt.exe]
+  polish: terse
+  lists: allowed
+  trailing_period: drop
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    Slide text: terse, one idea per line, sentence case, no full stop at the end of a bullet or headline.
+
+- name: sheet
+  match:
+    - process: [excel.exe]
+  polish: terse
+  lists: never
+  trailing_period: drop
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  shortcut: false
+  instructions: |
+    A single line for one cell, no trailing full stop.
+    A clearly dictated formula becomes the formula itself: "equals sum of B2 to B10" gives =SUM(B2:B10), "equals B2 times C2" gives =B2*C2.
+
+- name: personal_chat
+  match:
+    - process: [whatsapp.exe, whatsapp.root.exe, telegram.exe, signal.exe, messenger.exe, wechat.exe, weixin.exe, beeper.exe]
+    - process: [chrome.exe, msedge.exe, firefox.exe, brave.exe]
+      title: "(WhatsApp|Telegram|Messenger|WeChat)"
+  polish: clean
+  lists: never
+  trailing_period: auto
+  language: auto
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    A casual message to friends or family. Light touch: keep their slang, laughter words and emoji words, and keep the language they spoke.
+
+- name: general
+  match: []
+  polish: clean
+  lists: enumerated_only
+  trailing_period: keep
+  language: en
+  selection: uia_then_copy
+  insert: paste
+  instructions: |
+    Clean text with light structure.

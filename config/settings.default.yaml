@@ -1,0 +1,129 @@
+# Myna defaults. Don't edit this file: the Settings page writes your changes to
+# %LOCALAPPDATA%\Myna\settings.yaml (and the microphone to machine.yaml). Both override these values key by key.
+
+user:
+  name: ""                         # your name, so Myna spells it right and writes as you
+
+style:                             # tone per context: as_spoken | polished | casual | very_casual | formal
+  personal_chat: casual
+  work_chat: as_spoken
+  email: polished
+  prompt: as_spoken
+  general: as_spoken
+
+chords:
+  # Left-hand keys only. Names: lctrl lshift lalt lwin (and rctrl rshift ralt rwin).
+  dictate: [lctrl, lwin]
+  alias: [lctrl, lshift, lwin]     # optional second dictate chord
+  alias_enabled: false
+  command: [lctrl, lalt, lwin]
+  paste_last: [lalt, lshift, z]
+  solo_dictate: ""                 # one plain key that also dictates (tap/hold), e.g. backtick; "" = off.
+                                   # With any modifier held the key passes through (Shift+` still types ~).
+  ignore_apps: []                  # exe names where the chords, solo key and paste-last do nothing and pass
+                                   # through to the app (games), e.g. [game.exe]. A dictation started elsewhere still stops.
+  tap_ms: 300                      # released within this = tap = hands-free
+  pill_delay_ms: 30                # hides the pill for near-simultaneous Windows chords
+  mask_vk: 0xE8                    # do-nothing key that stops Start and menu bars opening
+
+recording:
+  min_speech_ms: 300
+  handsfree_silence_stop_s: 60
+  max_minutes: 10
+  warn_minutes: 9
+  chunk_after_s: 25
+  chunk_pause_ms: 400
+  mic_keep_open_s: 30              # Bluetooth headsets drop to call quality while open
+  muted_after_s: 1.5
+  preroll_ms: 200
+  stop_tail_ms: 1000               # keep recording this long after you stop, so a last word said on the stop isn't cut;
+                                   # trailing silence is trimmed before transcription. 0 = stop at once
+  device: ""                       # empty = Windows default input
+
+stt:
+  provider: groq
+  model: whisper-large-v3-turbo
+  timeout_s: 6
+  retries: 2
+  fallback: none                   # none | openai | local
+  openai_model: gpt-4o-mini-transcribe
+  local_model: large-v3-turbo
+  warm_after_idle_s: 120
+  hint_chars: 700
+  no_speech_prob: 0.6
+  min_avg_logprob: -1.0
+  echo_guard: true                 # a run of 3+ names in a prompted transcript is checked against an unprompted
+                                   # pass of the same audio; names that pass didn't hear are replaced (one extra call)
+  silence_rms: 40                  # skip speech to text when no 100 ms window is this loud (dead or muted mic); 0 = off
+
+cleanup:
+  enabled: true                    # off = paste exactly what Whisper heard
+  engine: auto                     # auto | groq | claude. auto = Claude when an Anthropic key is saved, else Groq (free)
+  groq_model: openai/gpt-oss-120b  # free tier; falls back to gpt-oss-20b when the per-model limit is hit
+  model: claude-haiku-5-5
+  effort: low
+  thinking: adaptive               # disabled | adaptive
+  timeout_s: 4
+  prewarm_after_idle_s: 240
+  shortcut_words: 4
+  shortcut_cjk_chars: 8
+
+command:
+  groq_model: openai/gpt-oss-120b
+  model: claude-opus-5-5
+  effort: low
+  fast_model: claude-haiku-5-5
+  timeout_s: 25
+  fallbacks: default
+
+insert:
+  modifier_wait_s: 2.0
+  restore_delay_ms: 350
+  restore_delay_overrides:
+    ms-teams.exe: 700
+    teams.exe: 700
+    slack.exe: 600
+    discord.exe: 600
+    whatsapp.root.exe: 600
+    whatsapp.exe: 600
+    claude.exe: 600
+    notion.exe: 600
+    code.exe: 500
+    cursor.exe: 500
+    olk.exe: 500
+    weixin.exe: 600
+    wechat.exe: 600
+
+ui:
+  position: bottom                 # bottom | top
+  margin_px: 24
+  hide_from_capture: true
+  sounds: true
+  show_bar: true                   # a tiny bar at the bottom of the screen while idle; click it to talk
+  theme: system                    # system | light | dark
+  esc_hint_sessions: 3
+  trim_idle_s: 20                  # hand idle memory back to Windows after this long; 0 = never
+
+media:
+  pause_music: true
+
+history:
+  days: 30
+  private_mode: false
+  audio_keep_hours: 24
+  keep_audio_hours: 0              # keep pasted recordings (encrypted, %LOCALAPPDATA%\Myna\kept) this long for
+                                   # speech-to-text comparisons (tools/stt_ab.py); 0 = delete once pasted
+
+language:
+  override: auto                   # auto | en | zh
+  spelling: as_heard               # as_heard | uk
+
+# US$ per million tokens, and per hour of audio. Used for the spend estimate on the Settings page.
+prices:
+  claude-haiku-5-5: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
+  claude-opus-5-5: {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+  whisper-large-v3-turbo: {audio_hour: 0.04, min_seconds: 10}
+  whisper-large-v3: {audio_hour: 0.111, min_seconds: 10}
+  gpt-4o-mini-transcribe: {audio_hour: 0.18, min_seconds: 0}
+  openai/gpt-oss-120b: {input: 0.0, output: 0.0}     # free tier
+  openai/gpt-oss-20b: {input: 0.0, output: 0.0}

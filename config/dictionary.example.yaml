@@ -1,0 +1,27 @@
+# Myna dictionary. Edit here or on the Dictionary page; Myna reloads it on save.
+# Fields: term (the right spelling), kind (person | company | product | place | term | shorthand),
+# scope (all | work | personal | prompt), spoken (how it tends to be heard), force (heard forms that are always
+# replaced, a subset of spoken), note (short hint for the model), source.
+version: 1
+terms:
+  - term: Myna
+    kind: product
+    scope: all
+    spoken: ["Mina", "Mynah"]
+    force: []
+    note: "this app"
+    source: seed
+  - term: GitHub
+    kind: product
+    scope: all
+    spoken: ["git hub"]
+    force: ["git hub"]
+    note: ""
+    source: seed
+  - term: PySide6
+    kind: product
+    scope: prompt
+    spoken: ["pie side six", "pyside 6"]
+    force: ["pie side six"]
+    note: "Qt for Python"
+    source: seed
