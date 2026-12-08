@@ -352,6 +352,17 @@ def monitor_device(hwnd) -> str:
     return ""
 
 
+def monitor_origin(hwnd) -> str:
+    """"left,top" of the monitor holding most of the window, in physical pixels. Qt 6 keeps each screen's
+    top-left in physical pixels too (only the size is scaled), so this lines up with QScreen.geometry()."""
+    hmon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    mi = MONITORINFOEXW()
+    mi.cbSize = sizeof(MONITORINFOEXW)
+    if hmon and user32.GetMonitorInfoW(hmon, byref(mi)):
+        return f"{mi.rcMonitor.left},{mi.rcMonitor.top}"
+    return ""
+
+
 def foreground_fullscreen() -> bool:
     """True when the foreground window covers its whole monitor (a game, a video, a slideshow)."""
     hwnd = user32.GetForegroundWindow()

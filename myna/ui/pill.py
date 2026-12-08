@@ -29,6 +29,16 @@ HOLD = {"done": 1.4, "copied": 3.0, "error": 4.5, "cancelled": 0.9, "info": 3.0}
 LIVE = ("warming", "listening", "handsfree", "working")
 
 
+def screen_for_origin(screens, monitor: str, primary):
+    """The screen whose top-left is the monitor's "left,top" (context.capture_foreground), else the nearest one."""
+    try:
+        x, y = (int(v) for v in str(monitor).split(","))
+    except ValueError:
+        return primary
+    best = min(screens or [], key=lambda sc: abs(sc.geometry().x() - x) + abs(sc.geometry().y() - y), default=None)
+    return best or primary
+
+
 class Pill(QWidget):
     clicked = Signal(str)
     painted = Signal(float)
@@ -153,6 +163,8 @@ class Pill(QWidget):
                 self.timer.start()
         elif self.state == "hidden" and wanted:
             self._go_idle()
+        elif self.state == "idle" and wanted and not self.hovered and self.isVisible():
+            self._follow_focus()
 
     def _go_idle(self) -> None:
         self.t = tokens()
@@ -168,7 +180,7 @@ class Pill(QWidget):
             self.cap_w, self.cap_h = self.target_w, self.target_h
             self.opacity = 0.0 if self.anim else 1.0
             self.scale = 1.0
-            self._place("")
+            self._place(self._focus_monitor())
             self.show()
             w.keep_topmost(int(self.winId()))
         self.target_opacity = 1.0
@@ -194,7 +206,7 @@ class Pill(QWidget):
         self.from_bar = from_bar
         self.collapse, self.check = 0.0, 0.0
         self.levels = deque([0.0] * BARS, maxlen=BARS)
-        self._enter("warming", monitor)
+        self._enter("warming", "" if from_bar else monitor)  # a click on the bar keeps the pill where you clicked
 
     def listening(self) -> None:
         if self.state in ("warming", "listening", "handsfree"):
@@ -337,10 +349,23 @@ class Pill(QWidget):
         self.update()
 
     def _screen_for(self, monitor: str):
-        for sc in QGuiApplication.screens():
-            if monitor and sc.name() == monitor:
-                return sc
-        return QGuiApplication.primaryScreen()
+        return screen_for_origin(QGuiApplication.screens(), monitor, QGuiApplication.primaryScreen())
+
+    def _focus_monitor(self) -> str:
+        """The monitor of the window you're working in, or "" when that is this pill itself."""
+        try:
+            hwnd = w.user32.GetForegroundWindow()
+            if not hwnd or int(hwnd) == int(self.winId()):
+                return ""
+            return w.monitor_origin(hwnd)
+        except Exception:
+            return ""
+
+    def _follow_focus(self) -> None:
+        """Between dictations the idle bar moves to the monitor you're working on."""
+        key = self._focus_monitor()
+        if key and self._screen_for(key) is not self.screen():
+            self._place(key)
 
     def _place(self, monitor: str) -> None:
         sc = self._screen_for(monitor) if monitor else (self.screen() or QGuiApplication.primaryScreen())

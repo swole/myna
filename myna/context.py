@@ -75,7 +75,7 @@ def capture_foreground(check_elevation: bool = True) -> TargetContext:
     ctx.cls = w.class_name(hwnd)
     path = w.process_path(ctx.pid)
     ctx.process = os.path.basename(path).lower() if path else ""
-    ctx.monitor = w.monitor_device(hwnd)
+    ctx.monitor = w.monitor_origin(hwnd)
     if check_elevation and ctx.pid and not w.self_elevated():
         try:
             ctx.elevated = w.process_elevated(ctx.pid)

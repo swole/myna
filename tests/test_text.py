@@ -223,3 +223,30 @@ def test_gate_flags_only_what_the_model_added():
     labels = [l for l, _ in gate.introduced(cleaned, raw)]
     assert any("em dash" in l for l in labels)
     assert gate.introduced("We need to delve in", "we need to delve in") == []
+
+
+def test_pill_picks_the_screen_by_monitor_origin():
+    from myna.ui.pill import screen_for_origin
+
+    class G:
+        def __init__(self, x, y):
+            self._x, self._y = x, y
+
+        def x(self):
+            return self._x
+
+        def y(self):
+            return self._y
+
+    class Sc:
+        def __init__(self, name, x, y):
+            self.name, self.g = name, G(x, y)
+
+        def geometry(self):
+            return self.g
+    left, right = Sc("Main", 0, 0), Sc("Side", 2560, -300)
+    assert screen_for_origin([left, right], "2560,-300", left) is right
+    assert screen_for_origin([left, right], "0,0", right) is left
+    assert screen_for_origin([left, right], "2556,-303", left) is right  # nearest when not exact
+    assert screen_for_origin([left, right], "", left) is left
+    assert screen_for_origin([left, right], "\\\\.\\DISPLAY2", left) is left  # old device names fall back
