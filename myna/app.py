@@ -249,11 +249,8 @@ class Myna(QObject):
         self._pill_keys()
 
     def _pill_keys(self) -> None:
-        from .hotkeys import pretty_keys
-        try:
-            self.pill.set_keys(pretty_keys(parse_keys(self.s.get("chords.dictate"))))
-        except Exception:
-            pass
+        from .hotkeys import talk_keys
+        self.pill.set_keys(talk_keys(self.s))
 
     def _sync_tray(self) -> None:
         self.tray.sync(self.language, self.paused, self.private, bool(self.s.get("ui.show_bar", True)))

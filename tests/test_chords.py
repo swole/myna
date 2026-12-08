@@ -327,3 +327,15 @@ def test_ignore_check_only_runs_for_chord_keys():
                      tap_ms=300, solo=BT, ignore_fg=lambda: calls.append(1) or True)
     run(m, [(D, "d", 0), (D, "u", 50), (LEFT, "d", 100), (LEFT, "u", 150)])
     assert calls == []  # ordinary typing never looks up the foreground app
+
+
+def test_talk_keys_prefers_the_one_key_shortcut():
+    from myna.hotkeys import talk_keys
+
+    class S(dict):
+        def get(self, k, d=None):
+            return super().get(k, d)
+    assert talk_keys(S({"chords.dictate": ["lctrl", "lwin"]})) == "Ctrl+Win"
+    assert talk_keys(S({"chords.dictate": ["lctrl", "lwin"], "chords.solo_dictate": "backtick"})) == "` ~"
+    assert talk_keys(S({"chords.dictate": ["lctrl", "lwin"], "chords.solo_dictate": "f9"})) == "F9"
+    assert talk_keys(S({"chords.dictate": ["lctrl", "lwin"], "chords.solo_dictate": "nonsense"})) == "Ctrl+Win"

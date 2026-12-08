@@ -37,6 +37,7 @@ VK_NAMES = {v: k for k, v in NAMES.items()}
 PRETTY = {"lctrl": "Ctrl", "rctrl": "Right Ctrl", "lshift": "Shift", "rshift": "Right Shift", "lalt": "Alt",
           "ralt": "Right Alt", "lwin": "Win", "rwin": "Right Win"}
 ORDER = ["lctrl", "rctrl", "lshift", "rshift", "lalt", "ralt", "lwin", "rwin"]
+KEY_LABELS = {"backtick": "` ~", "esc": "Esc", "space": "Space", "enter": "Enter", "tab": "Tab"}
 
 
 def parse_keys(names) -> frozenset[int]:
@@ -52,7 +53,21 @@ def parse_keys(names) -> frozenset[int]:
 def pretty_keys(vks) -> str:
     names = [VK_NAMES.get(v, hex(v)) for v in vks]
     names.sort(key=lambda n: ORDER.index(n) if n in ORDER else 99)
-    return "+".join(PRETTY.get(n, n.upper()) for n in names)
+    return "+".join(PRETTY.get(n) or KEY_LABELS.get(n) or n.upper() for n in names)
+
+
+def talk_keys(settings) -> str:
+    """The keys to show for dictation: the one-key shortcut when one is set, since that is what gets pressed."""
+    solo = str(settings.get("chords.solo_dictate") or "").strip()
+    if solo:
+        try:
+            return pretty_keys(parse_keys([solo]))
+        except ValueError:
+            pass
+    try:
+        return pretty_keys(parse_keys(settings.get("chords.dictate")))
+    except ValueError:
+        return "Ctrl+Win"
 
 
 def keys_to_names(vks) -> list[str]:

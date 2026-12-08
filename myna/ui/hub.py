@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import time
 import webbrowser
 from datetime import date, datetime, timedelta
@@ -203,7 +204,7 @@ class Sidebar(QFrame):
 
     def refresh(self) -> None:
         try:
-            chord = hotkeys.pretty_keys(hotkeys.parse_keys(self.ctl.s.get("chords.dictate")))
+            chord = hotkeys.talk_keys(self.ctl.s)
         except Exception:
             chord = "Ctrl+Win"
         self.keys.set_keys(chord)
@@ -457,7 +458,7 @@ class HomePage(QWidget):
         name = str(ctl.s.get("user.name") or "").strip().split(" ")[0]
         self.greet.setText(f"{part}, {name}" if name else part)
         try:
-            self.keys.set_keys(hotkeys.pretty_keys(hotkeys.parse_keys(ctl.s.get("chords.dictate"))))
+            self.keys.set_keys(hotkeys.talk_keys(ctl.s))
         except Exception:
             pass
         self.hero.setVisible(not has_key("groq"))
@@ -1009,8 +1010,22 @@ class SettingsPage(QWidget):
         ab.addWidget(self.chords["alias"])
         ab.addWidget(self.alias_on)
         card.add(SettingRow("A second dictate shortcut", "Handy if your old app trained your fingers.", alias_box, "keyboard"))
+        solo_box = QWidget()
+        sb = QHBoxLayout(solo_box)
+        sb.setContentsMargins(0, 0, 0, 0)
+        sb.setSpacing(12)
+        self.solo_caps = KeyCaps("")
+        self.solo_caps.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.solo_caps.setToolTip("Click, then press the key")
+        self.solo_caps.clicked.connect(lambda _=False: self._capture_solo())
+        self.solo_on = Toggle()
+        self.solo_on.toggled.connect(self._solo_toggled)
+        sb.addWidget(self.solo_caps)
+        sb.addWidget(self.solo_on)
+        card.add(SettingRow("One-key dictate", "A single key that also dictates: tap to start and tap again to stop, "
+                            "or hold it and talk. With Shift held it still types its symbol.", solo_box, "keyboard"))
         v.addWidget(card)
-        v.addWidget(label("Shortcuts use two or more of Ctrl, Shift, Alt and Win, so they never type a letter by mistake.",
+        v.addWidget(label("Chord shortcuts use two or more of Ctrl, Shift, Alt and Win, so they never type a letter by mistake.",
                           "small", wrap=True))
 
     def _capture_chord(self, key: str) -> None:
@@ -1019,6 +1034,33 @@ class SettingsPage(QWidget):
             return
         self.chords[key].set_waiting()
         self.ctl.begin_chord_capture(lambda vks, k=key: self._captured(k, vks))
+
+    _solo_last = "backtick"
+
+    def _solo_toggled(self, on: bool) -> None:
+        if self._loading:
+            return
+        self.s.set("chords.solo_dictate", self._solo_last if on else "")
+        self.ctl.apply_chords()
+        self.hub.sidebar.refresh()
+        self.load_values()
+
+    def _capture_solo(self) -> None:
+        if self.ctl.hook is None:
+            QMessageBox.information(self, "Myna", "Shortcuts can't be changed while the keyboard hook is off.")
+            return
+        self.solo_caps.set_waiting()
+        self.ctl.begin_chord_capture(self._captured_solo)
+
+    def _captured_solo(self, vks) -> None:
+        names = hotkeys.keys_to_names(vks)
+        if len(names) == 1 and re.fullmatch(r"backtick|f\d{1,2}", names[0]):
+            self.s.set("chords.solo_dictate", names[0])
+            self.ctl.apply_chords()
+            self.hub.sidebar.refresh()
+        else:
+            QMessageBox.warning(self, "Myna", "Pick the ` key or a function key (F1 to F24), on its own.")
+        self.load_values()
 
     def _captured(self, key: str, vks) -> None:
         names = hotkeys.keys_to_names(vks)
@@ -1250,6 +1292,14 @@ class SettingsPage(QWidget):
                 except Exception:
                     kc.set_keys("")
             self.alias_on.setChecked(bool(s.get("chords.alias_enabled", False)))
+            solo = str(s.get("chords.solo_dictate") or "").strip()
+            if solo:
+                self._solo_last = solo
+            self.solo_on.setChecked(bool(solo))
+            try:
+                self.solo_caps.set_keys(hotkeys.pretty_keys(hotkeys.parse_keys([self._solo_last])))
+            except ValueError:
+                self.solo_caps.set_keys("")
             self.device.clear()
             self.device.addItem("Windows default input")
             try:

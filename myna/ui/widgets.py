@@ -423,7 +423,7 @@ class KeyCaps(QAbstractButton):
         fm = QFontMetricsF(f)
         pad, gap, h = (7, 4, 24) if self.small else (11, 6, 32)
         x = 1.0
-        hover = self.underMouse() and self.isCheckable() is False and self.receivers(b"2clicked()") > 0
+        hover = self.underMouse() and self.isCheckable() is False and self.receivers("2clicked()") > 0
         for k in self._caps():
             w = max(h, fm.horizontalAdvance(k) + 2 * pad)
             r = QRectF(x, 0.5, w, h)
